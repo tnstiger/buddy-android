@@ -125,7 +125,7 @@ final class CodexSpeech {
                     .put("outputModality", "audio")
                     .put("voice", Prefs.speechVoice(app))
                     .put("delegationAckFiller", false)
-                    .put("prompt", PROMPT)
+                    .put("prompt", PROMPT + VoiceLanguage.spokenHint(Prefs.voiceLang(app)))
                     .put("includeStartupContext", false), 30_000);
             if (r.has("error")) throw new Exception(r.getJSONObject("error").optString("message"));
         } catch (Exception e) {

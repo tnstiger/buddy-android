@@ -106,6 +106,7 @@ final class Voice {
             {"en-US", "English"}, {"fr-FR", "Français"}, {"de-DE", "Deutsch"}, {"ar-TN", "العربية · تونس"},
             {"ar-SA", "العربية"}, {"es-ES", "Español"}, {"it-IT", "Italiano"}, {"pt-PT", "Português"},
             {"nl-NL", "Nederlands"}, {"tr-TR", "Türkçe"}, {"ru-RU", "Русский"}, {"ja-JP", "日本語"},
+            {VoiceLanguage.TAIWAN, "繁體中文（台灣）"},
     };
 
     static String languageName(String tag) {
@@ -147,15 +148,15 @@ final class Voice {
         if (!(queue && queues(c) && ClaudeDictation.onlyWriting())) stopListening();
         interrupted = false;
         stopSpeaking();
-        final Listener e = endpoint(c, given), l = holdingScreen(e); // (e: what endpoint() watches, for unwatchOnError)
+        final String lang = Prefs.voiceLang(c);
+        final Listener e = endpoint(c, traditionalListener(lang, given)), l = holdingScreen(e); // (e: what endpoint() watches, for unwatchOnError)
         screenHold(); // On while it listens, off when it's done (see KeepAwake)
         SpeechPause.listen(c); // before the microphone starts, so it hears the user and not the video (#56)
-        String lang = Prefs.voiceLang(c);
         // Claude's dictation (on the user's Claude plan) for the languages it supports; otherwise the phone's
         if ("claude".equals(Prefs.voiceEngine(c)) && ClaudeDictation.supports(lang)) {
             return unwatchOnError(e, ClaudeDictation.listen(c, lang, l, given, audio));
         }
-        if ("chatgpt".equals(Prefs.voiceEngine(c))) return unwatchOnError(e, CodexDictation.listen(c, l));
+        if ("chatgpt".equals(Prefs.voiceEngine(c))) return unwatchOnError(e, CodexDictation.listen(c, lang, l));
         // Parakeet on this phone, for the languages it has (its pause is the microphone's loudness: it shows no words
         // while the user talks, so endpoint()'s words rule never ends it)
         if ("parakeet".equals(Prefs.voiceEngine(c)) && Parakeet.supports(lang)) return unwatchOnError(e, Parakeet.listen(c, l));
@@ -165,6 +166,33 @@ final class Voice {
         // recognizer's own microphone
         startPhone(c, l, lang, held && ownAudio(c));
         return null;
+    }
+
+    // Apply the same script to interim and final results, regardless of which recognizer supplied them.
+    private static Listener traditionalListener(String lang, Listener given) {
+        if (!VoiceLanguage.isTaiwan(lang)) return given;
+        return new Listener() {
+            @Override public void onPartial(String text) { given.onPartial(traditionalText(text)); }
+            @Override public void onFinal(String text) { given.onFinal(traditionalText(text)); }
+            @Override public void onEnd(String message) { given.onEnd(message); }
+            @Override public void onLevel(float level) { given.onLevel(level); }
+            @Override public void onStatus(String status) { given.onStatus(status); }
+        };
+    }
+
+    /** Android 11+ includes ICU; do not change Latin text or mixed Japanese/Korean outside the chosen script. */
+    static synchronized String traditionalText(String text) {
+        if (!VoiceLanguage.hasChineseText(text)) return text;
+        try {
+            return Traditional.ICU.transliterate(text);
+        } catch (RuntimeException | LinkageError ignored) { // an engine/device without the transform: keep its words
+            return text;
+        }
+    }
+
+    private static final class Traditional {
+        static final android.icu.text.Transliterator ICU =
+                android.icu.text.Transliterator.getInstance("Simplified-Traditional");
     }
 
     /** Which recognizer run is the current one (an abandoned one's callbacks are dropped). */
@@ -623,7 +651,8 @@ final class Voice {
         // the words spoken in place of code and links are plain text, not regex replacement syntax
         String code = " " + java.util.regex.Matcher.quoteReplacement(c.getString(R.string.voice_code_omitted)) + " ";
         String link = java.util.regex.Matcher.quoteReplacement(c.getString(R.string.voice_link));
-        String clean = text.replaceAll("```[\\s\\S]*?```", code)
+        String spoken = VoiceLanguage.isTaiwan(Prefs.voiceLang(c)) ? traditionalText(text) : text;
+        String clean = spoken.replaceAll("```[\\s\\S]*?```", code)
                 .replaceAll("[*_`#>|]", "")
                 .replaceAll("\\[(.*?)\\]\\(.*?\\)", "$1")
                 .replaceAll("https?://\\S+", link)
@@ -824,7 +853,10 @@ final class Voice {
         final int gen = sayGen;
         sayPending++;
         new Thread(() -> {
-            java.util.Locale loc = c == null ? null : detectLanguage(c, text);
+            java.util.Locale detected = c == null ? null : detectLanguage(c, text);
+            boolean taiwan = c != null && VoiceLanguage.prefersTaiwan(Prefs.voiceLang(c), detected, text);
+            java.util.Locale loc = taiwan ? java.util.Locale.TAIWAN : detected;
+            String words = taiwan ? traditionalText(text) : text;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 // (stopped while its language was being found: it doesn't come after all, and Stop counted it out)
                 if (gen != sayGen) return;
@@ -833,7 +865,7 @@ final class Voice {
                 if (tts == null || !ttsReady || listening()) return;
                 android.speech.tts.Voice mine = userVoice;
                 if (loc != null && mine != null && mine.getLocale() != null
-                        && mine.getLocale().getLanguage().equals(loc.getLanguage())) {
+                        && VoiceLanguage.sameVoiceLocale(loc, mine.getLocale(), taiwan)) {
                     try { // back in the user's language: the user's own voice again
                         if (!mine.equals(tts.getVoice())) tts.setVoice(mine);
                     } catch (Exception ignored) {
@@ -853,14 +885,20 @@ final class Voice {
                         }
                     }
                     // (an engine that doesn't say which language it has is left alone: the user's choice is safer)
-                    boolean same = now == null || now.getLanguage().isEmpty()
-                            || now.getLanguage().equals(loc.getLanguage());
-                    if (!same && tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) {
-                        String region = region(loc.getLanguage());
-                        tts.setLanguage(region.isEmpty() ? loc : new java.util.Locale(loc.getLanguage(), region));
+                    boolean same = (now == null || now.getLanguage().isEmpty()) ? !taiwan
+                            : VoiceLanguage.sameVoiceLocale(loc, now, taiwan);
+                    if (!same) {
+                        if (taiwan && tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_COUNTRY_AVAILABLE) {
+                            tts.setLanguage(loc);
+                        } else if ((!taiwan || now == null || !now.getLanguage().equals(loc.getLanguage()))
+                                && tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) {
+                            // No Taiwan voice: preserve an existing Mandarin voice, or ask for the engine's fallback.
+                            String region = taiwan ? "" : region(loc.getLanguage());
+                            tts.setLanguage(region.isEmpty() ? loc : new java.util.Locale(loc.getLanguage(), region));
+                        }
                     }
                 }
-                tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), "buddy-" + System.nanoTime());
+                tts.speak(words, TextToSpeech.QUEUE_ADD, new Bundle(), "buddy-" + System.nanoTime());
             });
         }, "tts-language").start();
     }

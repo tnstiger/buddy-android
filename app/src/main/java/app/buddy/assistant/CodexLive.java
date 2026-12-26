@@ -95,6 +95,7 @@ final class CodexLive {
     private static volatile String thread;
     private static boolean connected;
     private static long started, lastActivity;
+    private static volatile String voiceLanguage = "";
     /** The user's words not yet sent to the chat; the voice's current line. */
     private static final StringBuilder heard = new StringBuilder(), saying = new StringBuilder();
     private static long lastHeard;
@@ -210,6 +211,7 @@ final class CodexLive {
         Voice.stopListening();
         Voice.stopSpeaking();
         app = c.getApplicationContext();
+        voiceLanguage = Prefs.voiceLang(app);
         SpeechPause.listen(app); // a live voice call listens the whole time: media stays paused until it ends (#56)
         logStartNew();
         log("start: chat " + s.id);
@@ -529,7 +531,7 @@ final class CodexLive {
                     }
                     // the voice's words are marked as in the chat: in the bar's one line they looked like the
                     // user's own, as if the speech recognition had picked up the reply (issue #65)
-                    String line = clean(user ? heard : saying);
+                    String line = displayWords(clean(user ? heard : saying));
                     if (!user && !line.isEmpty()) line = VOICE_MARK + line;
                     for (Ui u : new ArrayList<>(uis)) u.onLine(line);
                     status();
@@ -549,7 +551,7 @@ final class CodexLive {
                         return;
                     }
                     saying.setLength(0);
-                    if (!text.isEmpty()) ChatHub.get(app).note(ses, Kind.BUDDY, VOICE_MARK + text);
+                    if (!text.isEmpty()) ChatHub.get(app).note(ses, Kind.BUDDY, VOICE_MARK + displayWords(text));
                     // in the chat now: the bar's line goes, or it stayed under "Listening…" as if the user said it
                     if (heard.length() == 0 || sent) for (Ui u : new ArrayList<>(uis)) u.onLine("");
                     status();
@@ -586,6 +588,8 @@ final class CodexLive {
             status();
             return;
         }
+        // Keep approval and choice matching on the original transcript. Only chat text is converted.
+        words = displayWords(words);
         // a new task, or a note for the one under way; cards and Guard work as always
         String err = ChatHub.get(app).send(s, words);
         if (err != null) {
@@ -597,6 +601,10 @@ final class CodexLive {
             tell(AGENT + "That didn't start: " + err);
         }
         status();
+    }
+
+    private static String displayWords(String words) {
+        return VoiceLanguage.isTaiwan(voiceLanguage) ? Voice.traditionalText(words) : words;
     }
 
     // ------------------------------------------------- answering a card out loud
@@ -789,7 +797,8 @@ final class CodexLive {
                     .put("voice", Prefs.speechVoice(app))
                     .put("clientManagedHandoffs", true) // Codex's own turn is stopped: the chat does the work
                     .put("delegationAckFiller", false)
-                    .put("prompt", Edition.screenReady() ? PROMPT : NO_SCREEN)
+                    .put("prompt", (Edition.screenReady() ? PROMPT : NO_SCREEN)
+                            + VoiceLanguage.dictationHint(voiceLanguage) + VoiceLanguage.spokenHint(voiceLanguage))
                     .put("includeStartupContext", false), 30_000);
             log("call: start -> " + clip(r.toString(), 300));
             if (r.has("error")) throw new Exception(r.getJSONObject("error").optString("message"));

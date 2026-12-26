@@ -55,7 +55,7 @@ final class CodexDictation {
 
     // ------------------------------------------------------------------ listening
 
-    static String listen(Context c, Voice.Listener l) {
+    static String listen(Context c, String lang, Voice.Listener l) {
         if (!SetupState.planSignedIn(c, "codex")) return c.getString(R.string.dictation_codex_sign_in);
         final Context app = c.getApplicationContext();
         listener = l;
@@ -78,7 +78,7 @@ final class CodexDictation {
         }
         l.onStatus(null);
         try {
-            openPage(c);
+            openPage(c, lang);
         } catch (Exception e) {
             listener = null;
             return c.getString(R.string.dictation_chatgpt_start_failed, e.getMessage());
@@ -162,7 +162,7 @@ final class CodexDictation {
     // ------------------------------------------------------------------ the call (WebView)
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
-    private static void openPage(Context c) {
+    private static void openPage(Context c, String lang) {
         if (web != null) web.destroy();
         web = new WebView(c.getApplicationContext());
         web.getSettings().setJavaScriptEnabled(true);
@@ -178,7 +178,7 @@ final class CodexDictation {
             @JavascriptInterface
             public void offer(String sdp) {
                 stage = R.string.dictation_stage_codex;
-                new Thread(() -> startCall(mine, sdp), "codex-dictation-call").start();
+                new Thread(() -> startCall(mine, sdp, lang), "codex-dictation-call").start();
             }
 
             /** The next bit of recorded audio (16-bit mono, 16 kHz) as base64; "" when there's none yet. */
@@ -221,7 +221,7 @@ final class CodexDictation {
     }
 
     /** Hand the page's offer to Codex, which places the call with ChatGPT; the answer comes back as a notification. */
-    private static void startCall(WebView page, String sdp) {
+    private static void startCall(WebView page, String sdp, String lang) {
         try {
             for (int i = 0; i < 600 && threadId == null; i++) Thread.sleep(100); // the server is still starting
             if (threadId == null) throw new Exception(BuddyApp.str(R.string.dictation_codex_no_start));
@@ -232,7 +232,7 @@ final class CodexDictation {
                     .put("version", "v3") // ChatGPT's voice (AVAS) over WebRTC only accepts v1 headers as v3
                     .put("outputModality", "audio")
                     .put("delegationAckFiller", false)
-                    .put("prompt", PROMPT)
+                    .put("prompt", PROMPT + VoiceLanguage.dictationHint(lang))
                     .put("includeStartupContext", false), 30_000);
             if (r.has("error")) throw new Exception(r.getJSONObject("error").optString("message"));
             stage = R.string.dictation_stage_answer;

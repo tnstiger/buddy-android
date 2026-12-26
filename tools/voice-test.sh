@@ -8,5 +8,5 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 J=app/src/main/java/app/buddy/assistant
-javac -encoding UTF-8 -d "$out" $J/EndOfSpeech.java $J/ClaudePrompt.java $J/MicRules.java $J/HeardWords.java tools/VoiceTest.java
+javac -encoding UTF-8 -d "$out" $J/EndOfSpeech.java $J/ClaudePrompt.java $J/MicRules.java $J/HeardWords.java $J/VoiceLanguage.java tools/VoiceTest.java
 java -cp "$out" app.buddy.assistant.VoiceTest

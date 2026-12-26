@@ -96,8 +96,32 @@ public final class VoiceTest {
                 "\u0627\u0641\u062a\u062d \u0627\u0644\u0628\u0627\u0628 \u0627\u0644\u0622\u0646 \u0645\u0646 \u0641\u0636\u0644\u0643");
     }
 
+    private static void voiceLanguage() {
+        java.util.Locale tw = java.util.Locale.TAIWAN, cn = java.util.Locale.SIMPLIFIED_CHINESE;
+        yes("Taiwan is selectable", VoiceLanguage.isTaiwan(VoiceLanguage.TAIWAN));
+        yes("platform spelling also works", VoiceLanguage.isTaiwan("zh-Hant-TW"));
+        yes("other locales keep their behavior", !VoiceLanguage.isTaiwan("zh-CN") && !VoiceLanguage.isTaiwan("en-US"));
+        yes("reply classified Chinese prefers Taiwan despite region guess",
+                VoiceLanguage.prefersTaiwan("zh-TW", cn, "請打開行事曆"));
+        yes("short mixed-script Chinese uses selected Taiwan voice",
+                VoiceLanguage.prefersTaiwan("zh-TW", null, "請打開 LINE 2.0"));
+        yes("other selected languages do not force Taiwan", !VoiceLanguage.prefersTaiwan("en-US", cn, "請打開"));
+        yes("English and Japanese replies keep their voices",
+                !VoiceLanguage.prefersTaiwan("zh-TW", java.util.Locale.ENGLISH, "Done")
+                        && !VoiceLanguage.prefersTaiwan("zh-TW", null, "設定を開いて"));
+        yes("Korean and Latin dictation need no script conversion",
+                !VoiceLanguage.hasChineseText("설정 開啟") && !VoiceLanguage.hasChineseText("Open LINE 2.0"));
+        yes("Mandarin of another region does not satisfy Taiwan",
+                !VoiceLanguage.sameVoiceLocale(tw, cn, true) && VoiceLanguage.sameVoiceLocale(tw, cn, false));
+        yes("installed Taiwan voice is reused", VoiceLanguage.sameVoiceLocale(tw, tw, true));
+        yes("service hints affect Taiwan only", VoiceLanguage.dictationHint("zh-TW").contains("Traditional Chinese")
+                && VoiceLanguage.spokenHint("zh-TW").contains("Taiwan Mandarin")
+                && VoiceLanguage.dictationHint("en-US").isEmpty() && VoiceLanguage.spokenHint("en-US").isEmpty());
+    }
+
     public static void main(String[] a) {
         heardWords();
+        voiceLanguage();
         double quiet = 0.05, speech = 0.6;
 
         // the pause is the chosen one: 3 s, 1 s, and 1.8 s on Auto

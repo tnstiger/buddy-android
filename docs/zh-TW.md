@@ -5,4 +5,4 @@
 - 語音輸出：選「手機」以優先使用 Android 上已安裝的 zh-TW 台灣華語語音。如果沒有對應語音，會使用引擎可用的後備語音。ChatGPT 語音會收到台灣華語提示；ElevenLabs 或自訂語音伺服器的實際口音取決於所選語音。
 - 繁體字轉換不會把內容翻成中文，也不保證專有名詞和所有台灣用詞都正確。
 
-以 GitHub 版為例，可使用上游 Android 建置流程。語音邏輯的測試見 `bash tools/voice-test.sh`，各版翻譯覆蓋可用 `python3 tools/strings_check.py` 檢查。
+以 GitHub 版為例，可使用上游 Android 建置流程。語音邏輯的測試見 `bash tools/voice-test.sh`，各版翻譯覆蓋可用 `python3 tools/strings_check.py all` 檢查。

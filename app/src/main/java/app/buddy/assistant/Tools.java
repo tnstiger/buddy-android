@@ -510,7 +510,7 @@ final class Tools {
             String said = first == null ? "" : first.optString("text");
             // (text meant for a password field wasn't typed, and isn't kept either)
             JSONObject kept = a;
-            if (said.contains("Not typed: this is a password")) { // on its own, or as a step of do_steps
+            if (said.contains("Not typed: this is a password") || said.contains("Typed into a password field.")) { // on its own, or as a step of do_steps
                 kept = new JSONObject(a.toString());
                 if (kept.has("text")) kept.put("text", "…");
                 org.json.JSONArray steps = kept.optJSONArray("steps");

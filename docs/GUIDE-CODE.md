@@ -184,4 +184,4 @@ Buddy Code updates where you installed it from. The agents update on their own p
 
 - By itself it doesn't see your screen and doesn't tap or type in your other apps. An agent can tell you what to do there. (With an app that lends it the screen, it can: see [Your other apps](#your-other-apps).)
 - It can't install apps.
-- It never enters passwords, one-time codes or payment details for you.
+- Payment details remain manual. Prefer entering your own credentials to keep them out of the model and chat history.

@@ -156,16 +156,16 @@
     });
   };
 
-  // Fields Buddy never types into: passwords, one-time codes, payment details (the user does those)
+  // Sensitive fields never expose their values; payment fields also block agent input.
   var SENSITIVE = /passw|passcode|kennwort|contrase|senha|пароль|mot de passe|one.?time|\botp\b|2fa|two.?factor|verification code|security code|confirmation code|sms code|login code|cvv|cvc|csc|card.?number|cardnum|cc.?num|credit.?card|expir|iban|routing number|sort code|kartennummer|numéro de carte|número de tarjeta|\bpin\b/i;
   B.sensitive = function (el) {
-    if (el.tagName === 'INPUT' && (el.type || '').toLowerCase() === 'password') return 'password';
     var ac = (el.getAttribute('autocomplete') || '').toLowerCase();
-    if (/current-password|new-password/.test(ac)) return 'password';
-    if (/one-time-code/.test(ac)) return 'one-time code';
     if (/cc-|transaction/.test(ac)) return 'payment';
+    if (/one-time-code/.test(ac)) return 'one-time code';
     var words = [el.name, el.id, el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.labels && el.labels.length ? el.labels[0].innerText : '', labelled(el)].join(' ');
     var m = SENSITIVE.exec(words);
+    if (/cvv|cvc|csc|card.?number|cardnum|cc.?num|credit.?card|iban|routing number|sort code|kartennummer|numéro de carte|número de tarjeta/i.test(words)) return 'payment';
+    if (/current-password|new-password/.test(ac) || (el.tagName === 'INPUT' && (el.type || '').toLowerCase() === 'password')) return 'password';
     if (!m) return null;
     return /passw|passcode|kennwort|contrase|senha|пароль|mot de passe|\bpin\b/i.test(m[0]) ? 'password'
       : /cvv|cvc|csc|card|cc.?num|expir|iban|routing|sort code|carte|tarjeta/i.test(m[0]) ? 'payment' : 'one-time code';
@@ -177,7 +177,7 @@
     var t = el.tagName;
     if (r === 'textbox' || r === 'searchbox') {
       var kind = B.sensitive(el);
-      if (kind) out += ' (' + kind + ' field: the user fills it in)';
+      if (kind) out += ' (' + kind + ' field: value hidden)';
       else {
         var v = el.isContentEditable ? el.innerText : el.value;
         if (v) out += ' value="' + clean(v, 60).replace(/"/g, "'") + '"';
@@ -406,7 +406,7 @@
       return {notField: true, label: label(el), role: r || el.tagName.toLowerCase()};
     }
     var kind = B.sensitive(el);
-    if (kind) return {sensitive: kind, label: label(el)};
+    if (kind === 'payment' || (kind && append)) return {sensitive: kind, label: label(el)};
     el.scrollIntoView({block: 'center', behavior: 'instant'});
     el.focus();
     if (el.isContentEditable) {
@@ -433,7 +433,7 @@
     }
     var search = r === 'searchbox' || el.getAttribute('role') === 'searchbox' || /search|query|^q$|suche|recherche|buscar/i.test((el.name || '') + ' ' + (el.id || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('placeholder') || ''))
       || !!(form && /search/i.test(form.getAttribute('role') || form.getAttribute('action') || ''));
-    return {ok: true, label: label(el), multiline: el.tagName === 'TEXTAREA' || el.isContentEditable, search: search, submitLabel: btn};
+    return {ok: true, credential: !!kind, label: label(el), multiline: el.tagName === 'TEXTAREA' || el.isContentEditable, search: search, submitLabel: btn};
   };
 
   // Pick an option of a select by its text or value

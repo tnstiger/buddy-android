@@ -3851,7 +3851,7 @@ final class ChatHub {
             case "tap": return in.has("element") ? BuddyApp.str(R.string.hub_tool_tap_element, in.optInt("element"))
                     : BuddyApp.str(R.string.hub_tool_tap_point, in.optInt("x"), in.optInt("y"));
             case "long_press": return BuddyApp.str(R.string.hub_tool_long_press);
-            case "type_text": return BuddyApp.str(R.string.hub_tool_type, said(full, in.optString("text"), 40));
+            case "type_text": return BuddyApp.str(R.string.hub_tool_type, "…");
             case "scroll": {
                 String d = in.optString("direction"); // the tool's enum values get whole translated lines
                 switch (d) {
@@ -3944,7 +3944,7 @@ final class ChatHub {
             case "browser_open": return BuddyApp.str(R.string.hub_tool_browser_open, said(full, in.optString("url"), 40));
             case "browser_read": return BuddyApp.str(R.string.hub_tool_browser_read);
             case "browser_click": return BuddyApp.str(R.string.hub_tool_browser_click, in.optInt("ref"));
-            case "browser_type": return BuddyApp.str(R.string.hub_tool_browser_type, said(full, in.optString("text"), 40));
+            case "browser_type": return BuddyApp.str(R.string.hub_tool_browser_type, "…");
             case "browser_scroll": return BuddyApp.str(R.string.hub_tool_browser_scroll);
             case "browser_screenshot": return BuddyApp.str(R.string.hub_tool_browser_screenshot);
             case "browser_back": return BuddyApp.str(R.string.hub_tool_browser_back);

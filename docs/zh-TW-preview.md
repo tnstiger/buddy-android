@@ -1,4 +1,4 @@
-# Buddy 繁中測試版
+# Buddy（繁體中文 fork）
 
 此分支的 Android 套件 ID 為 `app.buddy.assistant.zhtw`，與原版資料分開。它使用不同的本機連接埠，且不使用原版 GitHub 自動更新。測試語音或跨 App 操作時，建議一次只啟用一份 Buddy 的無障礙服務，不要在工作或銀行 App 測試。
 

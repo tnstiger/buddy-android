@@ -1618,7 +1618,7 @@
     <string name="browser_state_idle">就緒 · 代理程式需要時啟動</string>
     <string name="browser_state_not_installed">尚未安裝</string>
     <string name="browser_install_failed">無法安裝 Chromium。請檢查網路連線後重試。</string>
-    <string name="browser_sign_in_help">代理程式從不輸入密碼。如需讓它們用你的帳號使用某個網站，請開啟瀏覽器自行登入。「使用 Google 帳號繼續」在自動化瀏覽器中經常失敗：請改用電子郵件信箱和密碼。</string>
+    <string name="browser_sign_in_help">建議自行登入，避免帳號密碼留在代理程式的對話中。「使用 Google 帳號繼續」在自動化瀏覽器中經常失敗：請改用電子郵件信箱和密碼。</string>
     <string name="browser_open">開啟瀏覽器</string>
     <string name="browser_wipe">清除瀏覽器資料</string>
     <string name="browser_wipe_title">要清除瀏覽器資料嗎？</string>

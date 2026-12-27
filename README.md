@@ -53,7 +53,7 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 | **Voice** | Talk to it and have replies read aloud. |
 | **Background mode** | The agent works in your apps on a screen of its own that you don't see, while you keep using your phone. Set up once with the phone's own Wireless debugging, no computer; watch it live in the chat. Optional: let it run `adb shell` commands on the phone, each one approved by you. |
 | **Teams** | Several agents in one chat, each on its own agent and model ("Claude Code leads, Codex builds, Pi checks"): pick a shape (leader + workers, pipeline, doer + checker), and the chat's agent leads. Or just ask: "compare this on eBay, Amazon and AliExpress" and it adds members that each work in an app on a hidden screen of their own, at the same time. Each answers in the chat in its own colour; you see every member's screen in the team panel. |
-| **Background browser** | Web pages in a browser inside Buddy, without taking over your screen, even while the phone is locked. Watch and use it live in the chat; it marks what you need to do (sign in, a captcha) and never types your passwords. |
+| **Background browser** | Web pages in a browser inside Buddy, without taking over your screen, even while the phone is locked. Watch and use it live in the chat; it marks what you need to do (sign in, a captcha) and can hand the page back to you. |
 | **Routines** | "Save that as a routine": the steps of a task the agent did, run again in seconds from Settings, with blanks for what changes (a name, a time). Same checks and cards as the agent. |
 | **On your computer** | Your chats, cards, files and the phone's screens in a browser on your computer, straight from the phone over Tailscale: no account, no server. Agents can also run commands on your computer over SSH, each one approved first. |
 | **Files** | Browse Buddy's Linux, upload files of any size from the phone or your computer, and take out what agents made. Give a chat a project folder to work in. |
@@ -133,7 +133,7 @@ An accessibility service is powerful, so please read this.
 - **Local only.** The phone tools listen on `127.0.0.1` with a random per-install token.
 - **Buddy enforces the approvals, not the agent.** Messaging, shopping and money apps start on a hard limit: Buddy itself stops on buttons like Send, Pay and Delete until you OK them.
 - **Prompt injection is the main risk.** A message or web page could try to give the agent orders. On-screen text is treated as content, and the approval card is the backstop, so read it.
-- **No passwords.** Buddy never types passwords, codes or payment details; it hands those to you.
+- **Sign-in.** This fork can enter authorized app or website credentials. Prefer signing in yourself to keep credentials out of the model and chat history. Payment fields and device unlock remain manual.
 - **What leaves the phone:** only what the agent sends to its provider (Anthropic, OpenAI, Google, xAI, OpenCode's service or the provider you connected) to answer you.
 
 More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem? Please open a private security advisory instead of a public issue.

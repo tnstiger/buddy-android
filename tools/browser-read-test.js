@@ -72,6 +72,8 @@ class El {
   getBoundingClientRect() { return {left: 10, top: 10, width: this.style.w || 120, height: this.style.h || 40}; }
   getClientRects() { return [this.getBoundingClientRect()]; }
   scrollIntoView() {}
+  focus() {}
+  select() {}
 }
 
 function el(tag, attributes, style, ...children) {
@@ -146,6 +148,21 @@ b.read(false);
 button.style.cursor = 'pointer';
 b.read(false);
 check('each reading counts its own disabled items', b.signals().check === false, b.signals());
+
+// Synthetic sign-in and payment fields: credential replacement is supported without exposing stored values.
+const signIn = el('input', {id:'sign-in-password', type:'password', value:'synthetic-secret'}, {});
+const otp = el('input', {id:'signin-code', autocomplete:'one-time-code', value:'123456'}, {});
+const payment = el('input', {id:'card-number', type:'password', autocomplete:'cc-number', value:'synthetic-card'}, {});
+const query = el('input', {id:'search', value:'ordinary-query'}, {});
+b = page(signIn, otp, payment, query);
+text = b.read(false);
+check('password and OTP values remain hidden', !text.includes('synthetic-secret') && !text.includes('123456'), text);
+check('payment remains hidden; normal text is readable', !text.includes('synthetic-card') && text.includes('ordinary-query'), text);
+check('password accepts replacement', b.focus(1, false).credential === true, b.focus(1, false));
+check('OTP accepts replacement', b.focus(2, false).credential === true, b.focus(2, false));
+check('password does not append', b.focus(1, true).sensitive === 'password', b.focus(1, true));
+check('masked card field still blocks input', b.focus(3, false).sensitive === 'payment', b.focus(3, false));
+check('search remains ordinary', b.focus(4, false).credential === false, b.focus(4, false));
 
 // what the phone keeps: Clear takes what Gradle downloads, never its folder (gradle.properties), and the browser's
 // cache of web pages has a limit

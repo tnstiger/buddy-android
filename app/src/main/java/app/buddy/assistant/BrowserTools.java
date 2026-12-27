@@ -15,8 +15,7 @@ import java.util.regex.Pattern;
 /**
  * The background browser's tools (browser_*), next to the phone tools in Buddy's MCP server, so Buddy's rules apply
  * there too: a tap on a Post / Send / Pay / Delete / … button, or Enter that sends what was typed, needs the user's OK
- * (the agent's confirm just before, or an approval card), and agents never type into password, one-time code or
- * payment fields: the user does that in the chat's live view. The browser itself is in Browser.
+ * (the agent's confirm just before, or an approval card), and payment fields are reserved for manual entry. The browser itself is in Browser.
  */
 final class BrowserTools {
     /** How much page text one browser_read returns; the rest comes with from. */
@@ -235,13 +234,9 @@ final class BrowserTools {
                         : "tell them to open it in their phone's own browser.");
             }
             if (s.optBoolean("login")) {
-                return "SIGN-IN: this page asks to sign in. Never type passwords or codes. Ask the user (ask) to sign in "
-                        + "themselves, e.g. \"Please sign in to " + site + ", then tap Done\" with options [\"Done\", \""
-                        + (screen ? "Use the phone instead" : "I can't") + "\"] and browser_highlight on the fields and the sign-in button (call browser_read "
-                        + "for their numbers): Buddy opens the browser for them with those marked. Signing in "
-                        + "with Google often fails in this browser: email and password works better. Or " + (screen
-                        ? "do this on the phone (open_url), where the user may be signed in already."
-                        : THEIR_BROWSER + ", where they may be signed in already.");
+                return "SIGN-IN: " + site + " asks to sign in. Use only credentials the user explicitly authorized "
+                        + "for this site; otherwise ask the user to sign in, with browser_highlight on the relevant fields. "
+                        + (screen ? "You can also use the phone browser (open_url)." : "You can also " + THEIR_BROWSER + ".");
             }
         } catch (Exception ignored) {
         }
@@ -346,22 +341,21 @@ final class BrowserTools {
             return "[" + ref + "] is a " + f.optString("role") + " “" + f.optString("label") + "”, not a text field. Use browser_click for it.";
         }
         if (f.has("sensitive")) {
-            return "BLOCKED: [" + ref + "] is a " + f.optString("sensitive") + " field. Agents never type passwords, one-time "
-                    + "codes or payment details. Ask the user (ask) to fill it in themselves, e.g. \"Please type "
-                    + "it, then tap Done\" with options [\"Done\", \"I can't\"] and browser_highlight [{\"ref\": " + ref
-                    + "}] (Buddy opens the browser for them with it marked)"
-                    + (Edition.screenReady() ? ", or do this step on the phone." : ".");
+            if (!"payment".equals(f.optString("sensitive")))
+                return "BLOCKED: replace this sign-in field rather than appending.";
+            return "BLOCKED: [" + ref + "] is a payment field. Ask the user to enter the details themselves.";
         }
+        boolean credential = f.optBoolean("credential");
         if (!text.isEmpty()) Browser.insertText(key, text);
         else if (!append) Browser.key(key, "Backspace"); // empties the selected text
-        String result = (text.isEmpty() ? "Emptied" : "Typed " + text.length() + " characters into") + " [" + ref + "]"
+        String result = credential ? "Updated sign-in field [" + ref + "]." : (text.isEmpty() ? "Emptied" : "Typed " + text.length() + " characters into") + " [" + ref + "]"
                 + (f.optString("label").isEmpty() ? "" : " “" + f.optString("label") + "”") + ".";
         if (!submit) return result;
         // Enter in a search box only searches; in a message box or a form sent by a risky button it sends
         String sendLabel = f.optString("submitLabel", "");
         boolean risky = !f.optBoolean("search") && (f.optBoolean("multiline") || Guard.riskyText(sendLabel) != null);
         if (risky && Prefs.guardBuiltin(svc)) {
-            String blocked = approve("Press Enter to send", svc.getString(R.string.browser_card_enter, host(key)), text, true);
+            String blocked = approve("Press Enter to send", svc.getString(R.string.browser_card_enter, host(key)), credential ? "…" : text, true);
             if (blocked != null) return result + " Not sent: " + blocked;
         }
         String[] before = Browser.page(key);

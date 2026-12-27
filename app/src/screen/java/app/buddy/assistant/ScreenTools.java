@@ -2015,12 +2015,16 @@ final class ScreenTools implements ToolProvider {
         if (target == null)
             throw new IllegalStateException("No text field is focused. Tap the text field first, then type.");
         if (ScreenGuard.offLimits(ctx, c, target)) return safety.ownScreen("types in");
-        // passwords, PINs and codes are the user's to type: Buddy doesn't put one in for an agent, and so none ends up
-        // in the steps kept of a run
-        if (target.isPassword()) {
-            return "Not typed: this is a password field. Passwords, PINs and codes are the user's to type: call ask "
-                    + "with this field in highlight so they enter it themselves, then go on.";
-        }
+        boolean credential = target.isPassword();
+        android.app.KeyguardManager lock = ctx.getSystemService(android.app.KeyguardManager.class);
+        if (credential && ((lock != null && lock.isDeviceLocked())
+                || "com.android.systemui".equals(str(target.getPackageName()))))
+            return "Not typed: this is a password field on a protected system screen.";
+        // Financial apps keep the existing manual-entry boundary.
+        if (credential && Guard.moneyApp(ctx, target.getPackageName()))
+            return "Not typed: this is a password field in a financial app. Ask the user to fill it in.";
+        if (credential && a.optBoolean("append"))
+            return "Not typed: this is a password field. Replace the field instead of appending.";
         // (Buddy MCP: before the field gets anything, so that this look can be done again from the start)
         boolean page = Edition.MCP && !text.isEmpty() && inWeb(target);
         safety.firstUse(c, str(target.getPackageName()));
@@ -2028,9 +2032,9 @@ final class ScreenTools implements ToolProvider {
         touching(c);
         if (!target.isFocused()) target.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
         String value = text;
-        CharSequence cur = target.isShowingHintText() ? null : target.getText();
+        CharSequence cur = credential || target.isShowingHintText() ? null : target.getText();
         if (a.optBoolean("append")) value = (cur == null ? "" : cur.toString()) + text;
-        String held = PasteAgain.holds(true, target.isShowingHintText(), target.getText());
+        String held = credential ? null : PasteAgain.holds(true, target.isShowingHintText(), target.getText());
         String result;
         if (!text.isEmpty() && !target.isPassword() && (Edition.MCP ? page : inWeb(target)) && paste(target, cur, text, a.optBoolean("append"))) {
             result = "Typed " + text.length() + " characters (pasted, as this is a web page; the clipboard now holds them).";
@@ -2047,8 +2051,9 @@ final class ScreenTools implements ToolProvider {
             args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value);
             touching(c);
             boolean ok = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+            if (!ok && credential) return "Not typed: this is a password field that did not accept the input.";
             if (!ok) throw new IllegalStateException("This field did not accept text.");
-            result = "Typed " + text.length() + " characters.";
+            result = credential ? "Typed into a password field." : "Typed " + text.length() + " characters.";
             if (!target.isPassword()) { // some fields take the text and then change or drop it
                 Thread.sleep(150);
                 target.refresh();
@@ -2061,7 +2066,7 @@ final class ScreenTools implements ToolProvider {
         }
         if (a.optBoolean("submit")) {
             typed[0] = result;
-            String blocked = enter(c, target, text);
+            String blocked = enter(c, target, credential ? "…" : text);
             if (blocked != null) return result + " Not sent: " + blocked;
             Thread.sleep(150);
             screen();

@@ -1874,7 +1874,7 @@
     <string name="browser_state_not_installed">not installed yet</string>
     <string name="browser_install_failed">Couldn\'t install Chromium. Check the connection and try again.</string>
     <!-- “Continue with Google” is the button many sites show to sign in with a Google account: use the wording sites use in your language. -->
-    <string name="browser_sign_in_help">Agents never type passwords. To let them use a site with your account, open the browser and sign in yourself. “Continue with Google” often fails in automated browsers: use email and password instead.</string>
+    <string name="browser_sign_in_help">Sign in yourself to keep your credentials out of the agent conversation. “Continue with Google” often fails in automated browsers: use email and password instead.</string>
     <!-- Button: opens the background browser full screen. -->
     <string name="browser_open">Open browser</string>
     <string name="browser_wipe">Wipe browser data</string>
